@@ -1,5 +1,5 @@
 // アプリ本体と Firebase SDK をキャッシュし、オフラインでも起動できるようにする
-const CACHE_NAME = 'nexus-cache-v4';
+const CACHE_NAME = 'nexus-cache-v5';
 const FIREBASE_VER = '10.12.2';
 const APP_SHELL = [
     './',
@@ -35,15 +35,32 @@ self.addEventListener('fetch', (event) => {
     const isSdk = url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
     if (!isSelf && !isSdk) return;
 
-    // Stale-While-Revalidate：キャッシュを即返しつつ、裏で最新版に更新
+    // アプリ本体（自サイト）：ネットワーク優先。オンラインなら常に最新版、オフライン時のみキャッシュ
+    if (isSelf) {
+        event.respondWith(
+            fetch(req).then(res => {
+                if (res && res.ok) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then(c => c.put(req, copy));
+                }
+                return res;
+            }).catch(async () => {
+                const cache = await caches.open(CACHE_NAME);
+                return (await cache.match(req, { ignoreSearch: true }))
+                    || (req.mode === 'navigate' ? cache.match('./index.html') : Response.error());
+            })
+        );
+        return;
+    }
+
+    // Firebase SDK（バージョン固定で中身は変わらない）：キャッシュ優先
     event.respondWith(
         caches.open(CACHE_NAME).then(async (cache) => {
-            const cached = await cache.match(req, { ignoreSearch: isSelf });
-            const network = fetch(req).then(res => {
-                if (res && res.ok) cache.put(req, res.clone());
-                return res;
-            }).catch(() => cached || (req.mode === 'navigate' ? cache.match('./index.html') : undefined));
-            return cached || network;
+            const cached = await cache.match(req);
+            if (cached) return cached;
+            const res = await fetch(req);
+            if (res && res.ok) cache.put(req, res.clone());
+            return res;
         })
     );
 });

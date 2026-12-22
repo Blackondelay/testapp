@@ -590,6 +590,14 @@ window.app = new App();
 
 // ---------- Service Worker（アプリ本体のオフラインキャッシュ） ----------
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    // 新しいバージョンが有効になったら1回だけ自動で再読み込みし、古い画面のまま残らないようにする
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    });
     window.addEventListener('load', () =>
-        navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('SW登録失敗', err)));
+        navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
+            .then(reg => reg.update())
+            .catch(err => console.warn('SW登録失敗', err)));
 }
