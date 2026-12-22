@@ -687,7 +687,9 @@ button {
 
 @media (max-width: 768px) {
     .sidebar { width: 80px; padding: 1rem; align-items: center; }
-    .sidebar span { display: none; }
+    /* テキストだけ隠す（アイコンは <span class="icon"> なので残す） */
+    .sidebar .logo > span:not(.icon),
+    .sidebar .nav-item > span:not(.icon) { display: none; }
     .logo { justify-content: center; }
     .nav-item { justify-content: center; padding: 1rem; }
     .tweet-btn-nav { border-radius: 50%; width: 50px; height: 50px; padding: 0; display: flex; justify-content: center; align-items: center; }
@@ -855,5 +857,71 @@ button {
 @media (max-width: 500px) {
     .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
     .auth-card { padding: 2rem 1.25rem; }
+}
+
+/* =============================================================
+   スマホ表示の崩れ修正
+   ============================================================= */
+/* 長いテキストやIDで横スクロールが発生しないようにする */
+body { max-width: 100%; overflow-x: clip; }
+.main-content, .tweet-content-wrapper, .compose-form, .profile-details { min-width: 0; }
+.tweet-text, .profile-bio, .reply-target .tweet-text { overflow-wrap: anywhere; word-break: break-word; }
+.tweet-header { min-width: 0; flex-wrap: nowrap; }
+.tweet-name, .tweet-handle {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tweet-name { flex-shrink: 1; max-width: 60%; }
+.tweet-handle { flex-shrink: 2; }
+.tweet-time, .pending-badge { flex-shrink: 0; white-space: nowrap; }
+.profile-name, .profile-handle { overflow-wrap: anywhere; }
+
+/* アドレスバーの伸縮でずれないよう動的ビューポート高さを使う */
+@supports (height: 100dvh) {
+    .app-container, .main-content, .auth-screen { min-height: 100dvh; }
+    .modal-content { max-height: 90dvh; }
+}
+
+@media (max-width: 500px) {
+    /* 下部ナビ：アイコンを確実に表示し、押しやすいサイズに */
+    /* デスクトップ用の top:0 が残ると画面全体を覆ってしまうため解除 */
+    .sidebar { top: auto; height: auto; border-right: none; border-radius: 0; align-items: stretch; }
+    .nav-links { flex: none; }
+    .nav-item { padding: 0.6rem 0; border-radius: var(--border-radius-md); }
+    .nav-item .icon { width: 26px; height: 26px; }
+
+    /* 余白を詰めて画面幅を有効に使う */
+    .glass-header { padding-left: 1rem; padding-right: 1rem; gap: 1rem; }
+    .compose-area { padding: 1rem; gap: 0.75rem; }
+    .compose-form textarea { font-size: 1.05rem; }
+    .tweet { padding: 1rem; gap: 0.75rem; }
+    .avatar-medium { width: 40px; height: 40px; flex-shrink: 0; }
+    .tweet-actions { max-width: none; justify-content: flex-start; gap: 2.5rem; }
+
+    /* プロフィール */
+    .profile-cover { height: 120px; }
+    .profile-avatar-container { padding: 0 1rem; margin-top: -44px; align-items: flex-end; }
+    .avatar-large { width: 88px; height: 88px; border-width: 3px; }
+    .edit-profile-btn { font-size: 0.85rem; padding: 0.4rem 0.9rem; margin-bottom: 0.25rem; }
+    .profile-details { padding: 0.75rem 1rem; }
+    .profile-name { font-size: 1.25rem; }
+
+    /* モーダル：画面下からのシート表示にしてキーボード表示時も操作しやすく */
+    .modal-overlay { align-items: flex-end; }
+    .modal-content {
+        width: 100%; max-width: none;
+        border-radius: 20px 20px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .modal-body { padding: 1rem; }
+    .modal-header, .modal-footer { padding: 0.85rem 1rem; }
+    .reply-target { margin-left: 0.75rem; padding-left: 1.5rem; }
+    .avatar-editor { gap: 1rem; }
+    .avatar-picker .avatar-large { width: 80px; height: 80px; }
+
+    /* オフラインバッジが画面からはみ出さないように */
+    .offline-badge {
+        width: calc(100% - 24px); justify-content: center; text-align: center;
+        top: calc(8px + env(safe-area-inset-top)); font-size: 0.78rem;
+    }
 }
 
